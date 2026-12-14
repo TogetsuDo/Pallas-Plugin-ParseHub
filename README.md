@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/brand-avatar.png" width="220" height="220" alt="ParseHub 链接解析">
+  <img src="https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_media_link_parser/assets/brand-avatar.png" width="220" height="220" alt="媒体链接解析">
 </p>
 
-<h1 align="center">ParseHub 链接解析 parsehub_link</h1>
+<h1 align="center">媒体链接解析 media_link_parser</h1>
 
 <p align="center">群聊与私聊里出现受支持的分享链接时自动解析，发送信息卡片与媒体。没有主动命令。</p>
 
@@ -17,7 +17,7 @@
 
 ## 安装方式
 
-可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/parsehub_link/`。
+可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/media_link_parser/`。
 
 安装或更新后重启 Bot，使插件和后台清理任务完成注册。
 
@@ -75,11 +75,11 @@ Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进�
 
 源码位置：
 
-- 插件入口：[`src/pallas_plugin_parsehub/__init__.py`](./src/pallas_plugin_parsehub/__init__.py)
-- 配置定义：[`src/pallas_plugin_parsehub/config.py`](./src/pallas_plugin_parsehub/config.py)
-- 解析与下载：[`src/pallas_plugin_parsehub/service.py`](./src/pallas_plugin_parsehub/service.py)
-- 卡片与发送：[`src/pallas_plugin_parsehub/card.py`](./src/pallas_plugin_parsehub/card.py)、[`delivery.py`](./src/pallas_plugin_parsehub/delivery.py)
-- 链接识别与去重：[`links.py`](./src/pallas_plugin_parsehub/links.py)、[`dedupe.py`](./src/pallas_plugin_parsehub/dedupe.py)
+- 插件入口：[`src/pallas_plugin_media_link_parser/__init__.py`](./src/pallas_plugin_media_link_parser/__init__.py)
+- 配置定义：[`src/pallas_plugin_media_link_parser/config.py`](./src/pallas_plugin_media_link_parser/config.py)
+- 解析与下载：[`src/pallas_plugin_media_link_parser/service.py`](./src/pallas_plugin_media_link_parser/service.py)
+- 卡片与发送：[`src/pallas_plugin_media_link_parser/card/`](./src/pallas_plugin_media_link_parser/card/)、[`delivery.py`](./src/pallas_plugin_media_link_parser/delivery.py)
+- 链接识别与去重：[`links.py`](./src/pallas_plugin_media_link_parser/links.py)、[`dedupe.py`](./src/pallas_plugin_media_link_parser/dedupe.py)
 
 实现要点：
 
@@ -88,7 +88,7 @@ Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进�
 - 卡片复用参考插件的版式：封面铺满、渐变遮罩、平台 logo、标题与类型/时长信息。
 - 协议端运行在 Docker 等隔离环境时，将 `parsehub_delivery` 设为 `http`；插件只对当前任务目录提供带签名的临时下载地址，协议端需能访问 `parsehub_relay_host:parsehub_relay_port`。
 - 去重使用插件数据目录中的 SQLite，协调同机共享该目录的多个进程。
-- 下载文件位于 `data/parsehub_link/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
+- 下载文件位于 `data/media_link_parser/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
 
 ## 更新日志
 

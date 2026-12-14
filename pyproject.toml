@@ -1,7 +1,7 @@
 [project]
-name = "pallas-plugin-parsehub"
+name = "pallas-plugin-media-link-parser"
 version = "0.1.0"
-description = "Passive ParseHub link resolver for Pallas-Bot"
+description = "Passive media link resolver for Pallas-Bot"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -29,14 +29,14 @@ dev = [
 ]
 
 [tool.nonebot]
-plugins = ["pallas_plugin_parsehub"]
+plugins = ["pallas_plugin_media_link_parser"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pallas_plugin_parsehub"]
+packages = ["src/pallas_plugin_media_link_parser"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

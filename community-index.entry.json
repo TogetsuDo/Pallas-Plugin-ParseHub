@@ -1,14 +1,14 @@
 {
-  "id": "parsehub_link",
-  "name": "ParseHub 链接解析",
+  "id": "media_link_parser",
+  "name": "媒体链接解析",
   "description": "群聊与私聊自动解析受支持的社交媒体分享链接，发送信息卡片与媒体。",
   "repository": "https://github.com/PallasBot/Pallas-Plugin-ParseHub.git",
   "ref": "main",
   "version": "0.1.0",
   "author": "PallasBot",
   "homepage": "https://github.com/PallasBot/Pallas-Plugin-ParseHub",
-  "icon": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/icon.png",
-  "avatar": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/brand-avatar.png",
+  "icon": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_media_link_parser/assets/icon.png",
+  "avatar": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_media_link_parser/assets/brand-avatar.png",
   "tags": ["解析", "媒体", "工具"],
   "min_pallas_version": "4.0.0"
 }

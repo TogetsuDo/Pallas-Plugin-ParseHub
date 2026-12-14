@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pallas_plugin_parsehub.relay import FileRelay
+from pallas_plugin_media_link_parser.relay import FileRelay
 
 
 def make_relay(tmp_path: Path) -> tuple[FileRelay, Path]:

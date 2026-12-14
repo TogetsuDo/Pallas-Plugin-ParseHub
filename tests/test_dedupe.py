@@ -8,14 +8,14 @@ def _claim_after_barrier(database: Path, barrier, results) -> None:
     from nonebot import init
 
     init()
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     barrier.wait()
     results.put(Dedupe(database).claim("group:100", "work", 120))
 
 
 def test_dedupe_claims_are_session_scoped_and_committed_only_on_success():
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     dedupe = Dedupe()
 
@@ -31,7 +31,7 @@ def test_dedupe_claims_are_session_scoped_and_committed_only_on_success():
 
 
 def test_failed_work_can_be_retried_and_zero_window_disables_dedupe():
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     dedupe = Dedupe()
 
@@ -44,7 +44,7 @@ def test_failed_work_can_be_retried_and_zero_window_disables_dedupe():
 
 
 def test_independent_dedupe_instances_share_an_atomic_claim(tmp_path):
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     database = tmp_path / "dedupe.sqlite3"
     first = Dedupe(database)
@@ -57,7 +57,7 @@ def test_independent_dedupe_instances_share_an_atomic_claim(tmp_path):
 
 
 def test_concurrent_dedupe_instances_only_allow_one_claim(tmp_path):
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     database = tmp_path / "dedupe.sqlite3"
     initializer = Dedupe(database)
@@ -87,14 +87,14 @@ def test_concurrent_dedupe_instances_only_allow_one_claim(tmp_path):
 
 
 def test_shared_database_prunes_seen_claims_outside_the_dedupe_window(monkeypatch, tmp_path):
-    from pallas_plugin_parsehub.dedupe import Dedupe
+    from pallas_plugin_media_link_parser.dedupe import Dedupe
 
     database = tmp_path / "dedupe.sqlite3"
     now = time.time()
     first = Dedupe(database)
     assert first.claim("group:100", "work", 10)
     first.commit("group:100", "work", 10)
-    monkeypatch.setattr("pallas_plugin_parsehub.dedupe.time.time", lambda: now + 11)
+    monkeypatch.setattr("pallas_plugin_media_link_parser.dedupe.time.time", lambda: now + 11)
     second = Dedupe(database)
 
     assert second.claim("group:100", "work", 10)
@@ -103,7 +103,7 @@ def test_shared_database_prunes_seen_claims_outside_the_dedupe_window(monkeypatc
 
 
 def test_shared_inflight_lease_can_be_renewed_beyond_its_initial_hour(monkeypatch, tmp_path):
-    from pallas_plugin_parsehub.dedupe import _MAX_AGE_SECONDS, Dedupe
+    from pallas_plugin_media_link_parser.dedupe import _MAX_AGE_SECONDS, Dedupe
 
     database = tmp_path / "dedupe.sqlite3"
     first = Dedupe(database)
@@ -111,14 +111,14 @@ def test_shared_inflight_lease_can_be_renewed_beyond_its_initial_hour(monkeypatc
 
     now = time.time()
     monkeypatch.setattr(
-        "pallas_plugin_parsehub.dedupe.time.time", lambda: now + _MAX_AGE_SECONDS + 1
+        "pallas_plugin_media_link_parser.dedupe.time.time", lambda: now + _MAX_AGE_SECONDS + 1
     )
     assert first.renew("group:100", "work")
     assert not Dedupe(database).claim("group:100", "work", 120)
 
 
 def test_crashed_inflight_claim_expires_after_one_hour(monkeypatch, tmp_path):
-    from pallas_plugin_parsehub.dedupe import _MAX_AGE_SECONDS, Dedupe
+    from pallas_plugin_media_link_parser.dedupe import _MAX_AGE_SECONDS, Dedupe
 
     database = tmp_path / "dedupe.sqlite3"
     first = Dedupe(database)
@@ -127,14 +127,14 @@ def test_crashed_inflight_claim_expires_after_one_hour(monkeypatch, tmp_path):
 
     now = time.time()
     monkeypatch.setattr(
-        "pallas_plugin_parsehub.dedupe.time.time", lambda: now + _MAX_AGE_SECONDS + 1
+        "pallas_plugin_media_link_parser.dedupe.time.time", lambda: now + _MAX_AGE_SECONDS + 1
     )
     assert Dedupe(database).claim("group:100", "work", 120)
 
 
 def test_runtime_uses_plugin_local_sqlite_not_audited_plugin_storage():
-    from pallas_plugin_parsehub import SERVICE, __plugin_meta__
-    from pallas_plugin_parsehub.paths import dedupe_database_path
+    from pallas_plugin_media_link_parser import SERVICE, __plugin_meta__
+    from pallas_plugin_media_link_parser.paths import dedupe_database_path
 
     assert SERVICE.dedupe._database_path == dedupe_database_path()
     assert not __plugin_meta__.extra.get("plugin_storage")

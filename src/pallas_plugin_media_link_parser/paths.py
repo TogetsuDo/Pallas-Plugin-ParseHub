@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pallas.api.paths import plugin_data_dir
 
-PLUGIN_NAME = "parsehub_link"
+PLUGIN_NAME = "media_link_parser"
 STALE_AFTER_SECONDS = 30 * 60
 UNCERTAIN_DELIVERY_MARKER = ".delivery-in-flight"
 

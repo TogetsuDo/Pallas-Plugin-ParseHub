@@ -7,8 +7,8 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 
-from pallas_plugin_parsehub.config import Config
-from pallas_plugin_parsehub.service import ParseHubService
+from pallas_plugin_media_link_parser.config import Config
+from pallas_plugin_media_link_parser.service import ParseHubService
 
 
 class FakeBot:
@@ -209,7 +209,7 @@ async def test_untrusted_extensions_are_rejected_before_upstream_download(
         pytest.fail("invalid media metadata reached a download")
 
     monkeypatch.setattr(
-        "pallas_plugin_parsehub.service._download_url_limited",
+        "pallas_plugin_media_link_parser.service._download_url_limited",
         unexpected_video_download,
     )
     paths, skipped = await service._download_result(
@@ -248,9 +248,9 @@ async def test_media_item_count_is_limited_before_download(tmp_path):
 
 @pytest.mark.asyncio
 async def test_active_service_renews_shared_inflight_lease(tmp_path, monkeypatch):
-    from pallas_plugin_parsehub import service as service_module
-    from pallas_plugin_parsehub.dedupe import _MAX_AGE_SECONDS, Dedupe
-    from pallas_plugin_parsehub.links import content_key
+    from pallas_plugin_media_link_parser import service as service_module
+    from pallas_plugin_media_link_parser.dedupe import _MAX_AGE_SECONDS, Dedupe
+    from pallas_plugin_media_link_parser.links import content_key
 
     monkeypatch.setattr(service_module, "_DEDUPE_LEASE_RENEW_SECONDS", 0.01)
     database = tmp_path / "dedupe.sqlite3"
@@ -279,7 +279,7 @@ async def test_active_service_renews_shared_inflight_lease(tmp_path, monkeypatch
     await asyncio.wait_for(started.wait(), timeout=1)
     now = time.time()
     monkeypatch.setattr(
-        "pallas_plugin_parsehub.dedupe.time.time",
+        "pallas_plugin_media_link_parser.dedupe.time.time",
         lambda: now + _MAX_AGE_SECONDS + 1,
     )
     await asyncio.sleep(0.03)
@@ -336,7 +336,7 @@ async def test_live_photo_download_keeps_both_files_for_one_media_item(tmp_path,
         data_root=tmp_path,
     )
 
-    import pallas_plugin_parsehub.service as service_module
+    import pallas_plugin_media_link_parser.service as service_module
 
     monkeypatch.setattr(service_module, "_download_url_limited", download_companion)
     assert await service.handle(
@@ -672,7 +672,7 @@ async def test_send_is_not_cancelled_or_cleaned_until_protocol_call_finishes(tmp
     assert (task_dir / ".delivery-in-flight").exists()
     assert list(task_dir.rglob("0.jpg"))
 
-    from pallas_plugin_parsehub.paths import STALE_AFTER_SECONDS, cleanup_stale_task_dirs
+    from pallas_plugin_media_link_parser.paths import STALE_AFTER_SECONDS, cleanup_stale_task_dirs
 
     expired_at = task_dir.stat().st_mtime + STALE_AFTER_SECONDS + 1
     assert cleanup_stale_task_dirs(tmp_path / "tmp", now=expired_at) == 1

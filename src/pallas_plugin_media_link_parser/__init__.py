@@ -12,11 +12,11 @@ from .paths import dedupe_database_path, task_root
 from .relay import FileRelay
 from .service import ParseHubService
 
-PLUGIN_ID = "parsehub_link"
+PLUGIN_ID = "media_link_parser"
 VERSION = "0.1.0"
 
 __plugin_meta__ = PluginMetadata(
-    name="ParseHub 链接解析",
+    name="媒体链接解析",
     description="解析受支持的社交媒体链接；出站网络风险需部署者显式确认。",
     usage="在 WebUI 开启出站网络确认（PARSEHUB_ALLOW_UNVERIFIED_EGRESS）后自动解析链接。",
     type="application",

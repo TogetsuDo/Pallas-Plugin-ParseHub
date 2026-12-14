@@ -1,6 +1,6 @@
 import os
 
-from pallas_plugin_parsehub.paths import (
+from pallas_plugin_media_link_parser.paths import (
     STALE_AFTER_SECONDS,
     cleanup_stale_task_dirs,
     create_task_dir,

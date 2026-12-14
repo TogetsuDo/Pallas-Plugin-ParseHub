@@ -1,7 +1,7 @@
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from pallas_plugin_parsehub.config import Config
+from pallas_plugin_media_link_parser.config import Config
 
 
 def test_secret_config_values_are_redacted_from_repr():

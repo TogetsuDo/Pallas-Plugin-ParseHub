@@ -6,7 +6,7 @@ from nonebot.adapters.onebot.v11 import (
 )
 from nonebot.adapters.onebot.v11.event import Sender
 
-from pallas_plugin_parsehub import SERVICE, _should_parse
+from pallas_plugin_media_link_parser import SERVICE, _should_parse
 
 
 def group_event(text):

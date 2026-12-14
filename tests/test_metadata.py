@@ -1,4 +1,4 @@
-from pallas_plugin_parsehub import __plugin_meta__
+from pallas_plugin_media_link_parser import __plugin_meta__
 
 
 def test_plugin_is_passive_and_onebot_v11_only():

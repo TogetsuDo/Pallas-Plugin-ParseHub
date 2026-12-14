@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from pallas_plugin_parsehub.links import (
+from pallas_plugin_media_link_parser.links import (
     content_key,
     extract_links,
     is_safe_link,

@@ -5,9 +5,9 @@ from urllib.parse import unquote, urlsplit
 import pytest
 from PIL import Image
 
-from pallas_plugin_parsehub.config import Config
-from pallas_plugin_parsehub.delivery import deliver_result
-from pallas_plugin_parsehub.paths import (
+from pallas_plugin_media_link_parser.config import Config
+from pallas_plugin_media_link_parser.delivery import deliver_result
+from pallas_plugin_media_link_parser.paths import (
     STALE_AFTER_SECONDS,
     UNCERTAIN_DELIVERY_MARKER,
     cleanup_stale_task_dirs,
