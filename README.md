@@ -102,6 +102,12 @@ Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进�
 - [Pallas 社区插件商店](https://pallasbot.github.io/Pallas-Bot-Docs/guide/community-plugin-store)
 - [上游 ParseHub](https://github.com/z-mio/ParseHub)
 
+## 致谢
+
+- [nonebot-plugin-parsehub](https://github.com/ByteColtX/nonebot-plugin-parsehub)：信息卡片的版式、字体与平台 logo 实现参考，MIT 许可。
+- [ParseHub](https://github.com/z-mio/ParseHub)：社交媒体链接解析与媒体下载能力。
+- 感谢 ByteColtX 与 z-mio 的开源工作。
+
 ## 许可
 
 本插件使用 MIT 许可证。ParseHub 为独立上游项目，也使用 MIT 许可证。
