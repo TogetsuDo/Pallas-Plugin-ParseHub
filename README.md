@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/brand-avatar.png" width="220" height="220" alt="ParseHub 链接解析">
+  <img src="https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/brand-avatar.png" width="220" height="220" alt="ParseHub 链接解析">
 </p>
 
 <h1 align="center">ParseHub 链接解析 parsehub_link</h1>

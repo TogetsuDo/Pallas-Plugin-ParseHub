@@ -7,8 +7,8 @@
   "version": "0.1.0",
   "author": "PallasBot",
   "homepage": "https://github.com/PallasBot/Pallas-Plugin-ParseHub",
-  "icon": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/assets/icon.png",
-  "avatar": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/assets/brand-avatar.png",
+  "icon": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/icon.png",
+  "avatar": "https://raw.githubusercontent.com/PallasBot/Pallas-Plugin-ParseHub/main/src/pallas_plugin_parsehub/assets/brand-avatar.png",
   "tags": ["解析", "媒体", "工具"],
   "min_pallas_version": "4.0.0"
 }
