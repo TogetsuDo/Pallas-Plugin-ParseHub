@@ -79,6 +79,8 @@ ph set cookie weixin_channels
 
 需要 Cookie 的平台包括 X、Instagram、Threads、YouTube、B 站、抖音、TikTok、快手、小红书、知乎、豆瓣、微信视频号等，具体以 ParseHub 上游为准。插件配置里的 `parsehub_cookie` 是所有平台共用的兜底值，多平台建议使用 `cookies.toml`。
 
+Cookie 由 ParseHub 保存在本地 TOML 文件，不写入 PostgreSQL；插件每次解析时读取，修改后不需要重启。
+
 ## 排障
 
 | 现象 | 处理 |

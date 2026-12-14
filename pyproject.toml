@@ -12,7 +12,7 @@ dependencies = [
     "aiohttp>=3.9,<4",
     "httpx>=0.28,<1",
     "numpy>=1.24,<3",
-    "parsehub>=2.4.11,<3",
+    "parsehub[cli]>=2.4.11,<3",
     "Pillow>=10.1,<14",
     "pydantic>=2,<3",
 ]
