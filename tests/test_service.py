@@ -83,6 +83,9 @@ class FakeHub:
         self.checked.append(url)
         return object()
 
+    def get_platform(self, url):
+        return SimpleNamespace(id="bilibili")
+
     async def parse(self, url, *, proxy=None, cookie=None):
         self.parsed.append((url, proxy, cookie))
         return self.result
@@ -345,6 +348,24 @@ async def test_live_photo_download_keeps_both_files_for_one_media_item(tmp_path,
         "https://www.bilibili.com/video/BV1xx411c7mD",
     )
     assert [path.suffix for path in service.delivered_paths] == [".jpg", ".mp4"]
+
+
+@pytest.mark.asyncio
+async def test_per_platform_cookie_prefers_upstream_and_falls_back(tmp_path, monkeypatch):
+    import pallas_plugin_media_link_parser.service as service_module
+
+    url = "https://www.bilibili.com/video/BV1xx411c7mD"
+    hub = FakeHub(FakeParseResult([]))
+    service = make_service(tmp_path, hub, parsehub_cookie="fallback-cookie")
+
+    monkeypatch.setattr(service_module, "read_platform_cookie", lambda _pid: "platform-cookie")
+    assert await service.handle(FakeBot(), make_event(), url)
+    assert hub.parsed[-1][2] == "platform-cookie"
+
+    hub.result = FakeParseResult([])
+    monkeypatch.setattr(service_module, "read_platform_cookie", lambda _pid: "")
+    assert await service.handle(FakeBot(), make_event(group_id=200), url)
+    assert hub.parsed[-1][2] == "fallback-cookie"
 
 
 @pytest.mark.asyncio

@@ -8,6 +8,7 @@ from typing import Any
 from nonebot import logger
 
 from .config import Config
+from .cookies import read_platform_cookie
 from .dedupe import Dedupe
 from .delivery import deliver_result
 from .links import content_key, is_safe_link, is_safe_media_url, session_key
@@ -278,7 +279,10 @@ class ParseHubService:
             return False
 
         proxy = self.config.parsehub_proxy.get_secret_value() or None
-        cookie = self.config.parsehub_cookie.get_secret_value() or None
+        platform = await asyncio.to_thread(hub.get_platform, url)
+        platform_id = str(getattr(platform, "id", "") or "")
+        fallback_cookie = self.config.parsehub_cookie.get_secret_value()
+        cookie = read_platform_cookie(platform_id) or fallback_cookie or None
         max_bytes = self.config.parsehub_max_file_mb * 1024 * 1024
         max_total_bytes = self.config.parsehub_max_total_mb * 1024 * 1024
         async with asyncio.timeout(self.config.parsehub_timeout):

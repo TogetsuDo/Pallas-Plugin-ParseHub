@@ -41,7 +41,8 @@ class Config(BaseModel, extra="ignore"):
         default=SecretStr(""), description="解析和下载使用的代理；留空表示直连。"
     )
     parsehub_cookie: SecretStr = Field(
-        default=SecretStr(""), description="需要登录态的平台使用的兜底 Cookie。"
+        default=SecretStr(""),
+        description="兜底 Cookie；优先读取 ParseHub 的 cookies.toml（按平台）。",
     )
     parsehub_delivery: Literal["file", "http"] = Field(
         default="file",

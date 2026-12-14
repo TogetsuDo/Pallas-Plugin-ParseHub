@@ -55,12 +55,29 @@ PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
 | `parsehub_max_chars` | `3000` | 发送正文的最大字符数 |
 | `parsehub_forward_timeout` | `60` | 单次合并转发的请求超时秒数，范围 1–300 |
 | `parsehub_proxy` | 空 | 解析和下载使用的代理 |
-| `parsehub_cookie` | 空 | 需要登录态的平台使用的兜底 Cookie |
+| `parsehub_cookie` | 空 | 兜底 Cookie；优先读取 ParseHub 的 `cookies.toml` |
 | `parsehub_delivery` | `file` | 媒体交付方式：`file` 要求协议端与 Bot 同机可读路径；`http` 使用临时中转服务 |
 | `parsehub_relay_host` | 空 | HTTP 中转对外地址；留空自动探测本机地址 |
 | `parsehub_relay_port` | `21473` | HTTP 中转监听端口 |
 
 Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进分享链接。
+
+### Cookie
+
+需要登录态的平台会先读取 ParseHub 自己的按平台 Cookie 文件（默认 `~/.config/parsehub/cookies.toml`），没有再使用插件配置里的 `parsehub_cookie` 兜底：
+
+```bash
+ph set cookie bilibili
+ph set cookie xhs
+```
+
+微信视频号需要腾讯元宝（`yuanbao.tencent.com`）登录后的 Cookie：
+
+```bash
+ph set cookie weixin_channels
+```
+
+需要 Cookie 的平台包括 X、Instagram、Threads、YouTube、B 站、抖音、TikTok、快手、小红书、知乎、豆瓣、微信视频号等，具体以 ParseHub 上游为准。插件配置里的 `parsehub_cookie` 是所有平台共用的兜底值，多平台建议使用 `cookies.toml`。
 
 ## 排障
 
