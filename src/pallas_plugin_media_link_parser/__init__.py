@@ -34,7 +34,7 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "tool",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "reload_policy": "metadata",
         "ingress_route": {"lane": "remote", "passive": True},
     },

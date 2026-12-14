@@ -2,6 +2,12 @@
 
 本文件记录「媒体链接解析」的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.1] - 2026-12-14
+
+### Fixed
+
+- 社区插件商店可正确识别已发布的版本。
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
