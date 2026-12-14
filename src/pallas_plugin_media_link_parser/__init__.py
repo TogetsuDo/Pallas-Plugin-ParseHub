@@ -4,6 +4,7 @@ from nonebot import get_driver, logger, on_message
 from nonebot.adapters.onebot.v11 import Bot, GroupMessageEvent, MessageEvent, PrivateMessageEvent
 from nonebot.plugin import PluginMetadata
 from nonebot.rule import Rule
+from pallas.api.metadata import join_usage, usage_line
 
 from .config import Config, plugin_config
 from .dedupe import Dedupe
@@ -17,8 +18,20 @@ VERSION = "0.1.0"
 
 __plugin_meta__ = PluginMetadata(
     name="媒体链接解析",
-    description="解析受支持的社交媒体链接；出站网络风险需部署者显式确认。",
-    usage="在 WebUI 开启出站网络确认（PARSEHUB_ALLOW_UNVERIFIED_EGRESS）后自动解析链接。",
+    description="自动解析群聊和私聊中的社交媒体分享链接，发送信息卡片与视频、图片，无需命令。",
+    usage=join_usage(
+        usage_line("发送分享链接、分享文案或 BV 号", "自动解析，不需要主动命令"),
+        usage_line("解析结果", "先发信息卡片，再发图片/视频；多文件或长正文合并转发"),
+        usage_line(
+            "支持平台",
+            "B 站、抖音、小红书、微博、知乎、YouTube 等，具体以 ParseHub 上游为准",
+        ),
+        usage_line(
+            "QQ 小程序/分享卡片",
+            "会尝试读取其中的链接；没有链接的小程序无法解析",
+        ),
+        usage_line("首次使用", "在控制台插件页开启出站网络；超限媒体会补提示"),
+    ),
     type="application",
     homepage="https://github.com/TogetsuDo/Pallas-Plugin-ParseHub",
     config=Config,
