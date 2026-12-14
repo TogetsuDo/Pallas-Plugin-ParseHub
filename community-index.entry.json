@@ -1,5 +1,5 @@
 {
-  "id": "parsehub",
+  "id": "parsehub_link",
   "name": "ParseHub 链接解析",
   "description": "群聊与私聊自动解析受支持的社交媒体分享链接，发送信息卡片与媒体。",
   "repository": "https://github.com/PallasBot/Pallas-Plugin-ParseHub.git",

@@ -2,7 +2,7 @@
   <img src="./assets/brand-avatar.png" width="220" height="220" alt="ParseHub 链接解析">
 </p>
 
-<h1 align="center">ParseHub 链接解析 parsehub</h1>
+<h1 align="center">ParseHub 链接解析 parsehub_link</h1>
 
 <p align="center">群聊与私聊里出现受支持的分享链接时自动解析，发送信息卡片与媒体。没有主动命令。</p>
 
@@ -17,7 +17,7 @@
 
 ## 安装方式
 
-可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/parsehub/`。
+可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/parsehub_link/`。
 
 安装或更新后重启 Bot，使插件和后台清理任务完成注册。
 
@@ -84,7 +84,7 @@ Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进�
 - 只向已知平台域名的链接交给 ParseHub；媒体地址和下载结果路径会再校验。
 - 卡片使用 Pillow 生成 Today 风格 JPEG；正文与媒体按转发超时分批合并。
 - 去重使用插件数据目录中的 SQLite，协调同机共享该目录的多个进程。
-- 下载文件位于 `data/parsehub/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
+- 下载文件位于 `data/parsehub_link/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
 
 ## 更新日志
 

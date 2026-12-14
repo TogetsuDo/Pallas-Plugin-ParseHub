@@ -11,7 +11,7 @@ from .links import extract_event_links
 from .paths import dedupe_database_path
 from .service import ParseHubService
 
-PLUGIN_ID = "parsehub"
+PLUGIN_ID = "parsehub_link"
 VERSION = "0.1.0"
 
 __plugin_meta__ = PluginMetadata(
