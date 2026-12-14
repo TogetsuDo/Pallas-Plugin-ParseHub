@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/PallasBot/Pallas-Plugin-ParseHub"
+Repository = "https://github.com/TogetsuDo/Pallas-Plugin-ParseHub"
 Upstream = "https://github.com/z-mio/ParseHub"
 
 [dependency-groups]
