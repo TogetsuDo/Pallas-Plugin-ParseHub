@@ -45,12 +45,19 @@ _cleanup_task: asyncio.Task | None = None
 
 
 async def _should_parse(event: MessageEvent) -> bool:
-    return (
+    if not (
         SERVICE.config.parsehub_allow_unverified_egress
         and SERVICE.config.parsehub_auto
         and isinstance(event, (GroupMessageEvent, PrivateMessageEvent))
-        and bool(extract_event_links(event))
-    )
+    ):
+        return False
+    links = extract_event_links(event)
+    if links:
+        logger.info("ParseHub matched [{}] link(s) in the message", len(links))
+        return True
+    if any(segment.type in {"json", "xml"} for segment in event.get_message()):
+        logger.info("ParseHub saw a JSON/XML share without a supported link")
+    return False
 
 
 auto_matcher = on_message(
