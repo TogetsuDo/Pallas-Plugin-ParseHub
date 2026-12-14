@@ -311,7 +311,7 @@ async def test_live_photo_download_keeps_both_files_for_one_media_item(tmp_path,
             return SimpleNamespace(media=[SimpleNamespace(path=image)])
 
     class CaptureService(ParseHubService):
-        async def _deliver(self, bot, event, parsed, paths, task_dir, proxy=""):
+        async def _deliver(self, bot, event, parsed, paths, task_dir, proxy="", skipped=0):
             self.delivered_paths = paths
             return True
 

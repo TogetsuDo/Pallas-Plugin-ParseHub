@@ -213,6 +213,7 @@ async def deliver_result(
     task_dir: Path,
     relay: Any | None = None,
     proxy: str = "",
+    skipped_downloads: int = 0,
 ) -> bool:
     """先发链接图片卡，再把长正文与媒体合并转发。"""
     body = _body(parsed, config)
@@ -255,10 +256,11 @@ async def deliver_result(
         else:
             content_sent = await _send_text(bot, event, body)
 
-    if skipped:
+    missing = skipped + skipped_downloads
+    if missing:
         await _send_text(
             bot,
             event,
-            f"有 {skipped} 个媒体超过大小上限或无法读取，已跳过。",
+            f"有 {missing} 个媒体未发送：超过大小限制或下载失败。",
         )
     return content_sent if body or accepted else card_sent

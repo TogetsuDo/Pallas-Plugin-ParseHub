@@ -110,6 +110,25 @@ async def test_today_card_is_a_real_jpeg_image_before_media(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_skipped_downloads_are_reported_to_the_conversation(tmp_path):
+    image = tmp_path / "single.png"
+    Image.new("RGB", (320, 240), (180, 80, 40)).save(image)
+    bot = FakeBot()
+
+    await deliver_result(
+        bot,
+        make_event(group_id=100),
+        make_parsed("正文"),
+        [image],
+        Config(),
+        tmp_path,
+        skipped_downloads=2,
+    )
+
+    assert any("2 个媒体未发送" in str(message) for _, message in bot.sent)
+
+
+@pytest.mark.asyncio
 async def test_live_photo_companion_is_not_clipped_by_media_item_limit(tmp_path):
     image = tmp_path / "live.jpg"
     video = tmp_path / "live.mp4"

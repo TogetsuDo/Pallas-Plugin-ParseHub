@@ -287,7 +287,9 @@ class ParseHubService:
                 parsed, task_dir, proxy, max_bytes, max_total_bytes
             )
 
-        delivered = await self._deliver(bot, event, parsed, paths, task_dir, proxy=proxy or "")
+        delivered = await self._deliver(
+            bot, event, parsed, paths, task_dir, proxy=proxy or "", skipped=skipped
+        )
         if skipped:
             logger.warning(
                 "ParseHub skipped [{}] media file(s) at the download limit",
@@ -366,6 +368,7 @@ class ParseHubService:
         paths: list[Path],
         task_dir: Path,
         proxy: str = "",
+        skipped: int = 0,
     ) -> bool:
         delivery = asyncio.create_task(
             deliver_result(
@@ -377,6 +380,7 @@ class ParseHubService:
                 task_dir,
                 self.relay if self.config.parsehub_delivery == "http" else None,
                 proxy,
+                skipped,
             )
         )
         try:
