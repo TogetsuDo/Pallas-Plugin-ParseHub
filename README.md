@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="./assets/brand-avatar.png" width="220" height="220" alt="ParseHub 链接解析">
+</p>
+
+<h1 align="center">ParseHub 链接解析 parsehub</h1>
+
+<p align="center">群聊与私聊里出现受支持的分享链接时自动解析，发送信息卡片与媒体。没有主动命令。</p>
+
+<p align="center">
+  <img alt="社区插件" src="https://img.shields.io/badge/%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-4B5563">
+  <img alt="OneBot v11" src="https://img.shields.io/badge/OneBot-v11-4EA94B">
+</p>
+
+当前版本：v0.1.0
+
+需要 Pallas-Bot **4.0.0** 或更高版本，且仅支持 OneBot v11。
+
+## 安装方式
+
+可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/parsehub/`。
+
+安装或更新后重启 Bot，使插件和后台清理任务完成注册。
+
+出站网络开关默认关闭。启用前请确认 Bot 所在网络已隔离内网访问，或能够接受未校验出站请求的风险：
+
+```dotenv
+PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
+```
+
+## 怎么使用
+
+- 在群聊或私聊中直接发送受支持的平台链接、分享文案或裸 BV 号，插件会自动解析，不需要任何命令。
+- 先发送一张信息卡片，再按顺序发送图片、视频和正文。
+- 多个媒体或长正文会合并成一条转发消息分批发送；协议端不支持合并转发时回退为普通消息。
+- 同一条消息最多处理 3 个链接；同一会话内相同链接默认 120 秒内去重。
+
+支持的平台来自上游 ParseHub，包括 B 站、抖音、小红书、微博、贴吧、知乎、YouTube 等；实际可用性取决于平台解析器、登录态和本地网络。
+
+## 配置项
+
+可在控制台插件页修改，保存后热重载；也可通过环境变量配置。
+
+| 配置项 | 默认值 | 说明 |
+| --- | ---: | --- |
+| `parsehub_auto` | `true` | 自动解析总开关 |
+| `parsehub_allow_unverified_egress` | `false` | 显式接受未校验的出站网络风险；关闭时完全不解析 |
+| `parsehub_dedupe_seconds` | `120` | 同一群或私聊内相同链接的去重秒数，`0` 关闭成功结果去重 |
+| `parsehub_concurrency` | `2` | 同时处理的作品数，范围 1–8 |
+| `parsehub_timeout` | `180` | 单个作品的解析与下载总超时秒数，范围 5–600 |
+| `parsehub_max_file_mb` | `100` | 单个媒体文件的下载上限（MB），范围 1–2048 |
+| `parsehub_max_total_mb` | `256` | 单个作品的媒体与封面下载总量上限（MB），范围 1–512 |
+| `parsehub_max_media_items` | `20` | 单个作品最多处理的媒体数量，范围 1–100 |
+| `parsehub_max_chars` | `3000` | 发送正文的最大字符数 |
+| `parsehub_forward_timeout` | `60` | 单次合并转发的请求超时秒数，范围 1–300 |
+| `parsehub_proxy` | 空 | 解析和下载使用的代理 |
+| `parsehub_cookie` | 空 | 需要登录态的平台使用的兜底 Cookie |
+
+Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进分享链接。
+
+## 排障
+
+| 现象 | 处理 |
+| --- | --- |
+| 发链接没有任何反应 | 确认 `parsehub_allow_unverified_egress` 和 `parsehub_auto` 均已开启，且链接属于支持的平台。 |
+| 只有卡片没有媒体 | 媒体可能超过单文件或单作品上限，或平台解析器未返回可下载媒体；查看 Bot 日志中的 ParseHub 警告。 |
+| 合并转发变成多条普通消息 | 协议端未实现 `send_group_forward_msg` / `send_private_forward_msg`，插件已自动回退。 |
+| 卡片中文显示不完整 | 系统缺少可用中文字体，安装后重启 Bot。 |
+| 解析失败并提示网络错误 | 检查代理、Cookie、平台登录态和外网连通性。 |
+| 临时文件占用磁盘 | 发送后的任务目录保留 30 分钟；过期文件启动时清理并每 5 分钟重试。 |
+
+## 实现
+
+源码位置：
+
+- 插件入口：[`src/pallas_plugin_parsehub/__init__.py`](./src/pallas_plugin_parsehub/__init__.py)
+- 配置定义：[`src/pallas_plugin_parsehub/config.py`](./src/pallas_plugin_parsehub/config.py)
+- 解析与下载：[`src/pallas_plugin_parsehub/service.py`](./src/pallas_plugin_parsehub/service.py)
+- 卡片与发送：[`src/pallas_plugin_parsehub/card.py`](./src/pallas_plugin_parsehub/card.py)、[`delivery.py`](./src/pallas_plugin_parsehub/delivery.py)
+- 链接识别与去重：[`links.py`](./src/pallas_plugin_parsehub/links.py)、[`dedupe.py`](./src/pallas_plugin_parsehub/dedupe.py)
+
+实现要点：
+
+- 解析能力来自 [z-mio/ParseHub](https://github.com/z-mio/ParseHub)，本插件不内置平台解析代码。
+- 只向已知平台域名的链接交给 ParseHub；媒体地址和下载结果路径会再校验。
+- 卡片使用 Pillow 生成 Today 风格 JPEG；正文与媒体按转发超时分批合并。
+- 去重使用插件数据目录中的 SQLite，协调同机共享该目录的多个进程。
+- 下载文件位于 `data/parsehub/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
+
+## 更新日志
+
+版本变更见 [`CHANGELOG.md`](./CHANGELOG.md)；也可在控制台插件商店弹窗的「更新日志」分栏查看。
+
+## 相关链接
+
+- [Pallas 社区插件作者指南](https://pallasbot.github.io/Pallas-Bot-Docs/guide/community-plugin-author)
+- [Pallas 社区插件商店](https://pallasbot.github.io/Pallas-Bot-Docs/guide/community-plugin-store)
+- [上游 ParseHub](https://github.com/z-mio/ParseHub)
+
+## 许可
+
+本插件使用 MIT 许可证。ParseHub 为独立上游项目，也使用 MIT 许可证。

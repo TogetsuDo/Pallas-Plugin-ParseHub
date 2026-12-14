@@ -1,0 +1,101 @@
+import asyncio
+
+from nonebot import get_driver, logger, on_message
+from nonebot.adapters.onebot.v11 import Bot, GroupMessageEvent, MessageEvent, PrivateMessageEvent
+from nonebot.plugin import PluginMetadata
+from nonebot.rule import Rule
+
+from .config import Config, plugin_config
+from .dedupe import Dedupe
+from .links import extract_event_links
+from .paths import dedupe_database_path
+from .service import ParseHubService
+
+PLUGIN_ID = "parsehub"
+VERSION = "0.1.0"
+
+__plugin_meta__ = PluginMetadata(
+    name="ParseHub 链接解析",
+    description="解析受支持的社交媒体链接；出站网络风险需部署者显式确认。",
+    usage="在 WebUI 开启出站网络确认（PARSEHUB_ALLOW_UNVERIFIED_EGRESS）后自动解析链接。",
+    type="application",
+    homepage="https://github.com/PallasBot/Pallas-Plugin-ParseHub",
+    config=Config,
+    supported_adapters={"~onebot.v11"},
+    extra={
+        "help_tag": "tool",
+        "version": VERSION,
+        "reload_policy": "metadata",
+        "ingress_route": {"lane": "remote", "passive": True},
+    },
+)
+
+SERVICE = ParseHubService(
+    plugin_config,
+    dedupe=Dedupe(dedupe_database_path()),
+)
+_cleanup_task: asyncio.Task | None = None
+
+
+async def _should_parse(event: MessageEvent) -> bool:
+    return (
+        SERVICE.config.parsehub_allow_unverified_egress
+        and SERVICE.config.parsehub_auto
+        and isinstance(event, (GroupMessageEvent, PrivateMessageEvent))
+        and bool(extract_event_links(event))
+    )
+
+
+auto_matcher = on_message(
+    rule=Rule(_should_parse),
+    priority=20,
+    block=False,
+)
+
+
+@auto_matcher.handle()
+async def _handle_auto(bot: Bot, event: MessageEvent) -> None:
+    await SERVICE.handle_event(bot, event)
+
+
+async def _cleanup_stale_files() -> None:
+    try:
+        removed = await SERVICE.cleanup_stale()
+    except Exception as exc:
+        logger.warning("ParseHub stale-file cleanup failed [{}]", type(exc).__name__)
+    else:
+        if removed:
+            logger.info("ParseHub removed [{}] stale temporary directories", removed)
+
+
+async def _cleanup_periodically() -> None:
+    while True:
+        await asyncio.sleep(300)
+        await _cleanup_stale_files()
+
+
+async def _start_cleanup() -> None:
+    global _cleanup_task
+    if not SERVICE.config.parsehub_allow_unverified_egress:
+        logger.info(
+            "ParseHub parsing is disabled; set PARSEHUB_ALLOW_UNVERIFIED_EGRESS "
+            "to accept outbound network risk"
+        )
+    else:
+        logger.warning(
+            "ParseHub egress is enabled without per-hop SSRF controls; isolate the bot network"
+        )
+    await _cleanup_stale_files()
+    _cleanup_task = asyncio.create_task(_cleanup_periodically())
+
+
+async def _stop_cleanup() -> None:
+    if _cleanup_task is None:
+        return
+    _cleanup_task.cancel()
+    await asyncio.gather(_cleanup_task, return_exceptions=True)
+
+
+driver = get_driver()
+driver.on_startup(_start_cleanup)
+driver.on_shutdown(_stop_cleanup)
