@@ -9,6 +9,7 @@
 <p align="center">
   <img alt="社区插件" src="https://img.shields.io/badge/%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-4B5563">
   <img alt="OneBot v11" src="https://img.shields.io/badge/OneBot-v11-4EA94B">
+  <img alt="版本" src="https://img.shields.io/github/v/tag/TogetsuDo/Pallas-Plugin-ParseHub?label=%E7%89%88%E6%9C%AC&color=2563EB">
 </p>
 
 当前版本：v0.1.0
