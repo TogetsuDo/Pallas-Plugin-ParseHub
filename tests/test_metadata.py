@@ -1,3 +1,6 @@
+import ast
+from pathlib import Path
+
 from pallas_plugin_media_link_parser import __plugin_meta__
 
 
@@ -13,3 +16,28 @@ def test_plugin_is_passive_and_onebot_v11_only():
         "lane": "remote",
         "passive": True,
     }
+
+
+def test_plugin_version_is_a_static_string():
+    source = (
+        Path(__file__).parents[1] / "src/pallas_plugin_media_link_parser/__init__.py"
+    ).read_text(encoding="utf-8")
+    module = ast.parse(source)
+    metadata = next(
+        statement.value
+        for statement in module.body
+        if isinstance(statement, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "__plugin_meta__"
+            for target in statement.targets
+        )
+    )
+    extra = next(keyword.value for keyword in metadata.keywords if keyword.arg == "extra")
+    version = next(
+        value
+        for key, value in zip(extra.keys, extra.values)
+        if isinstance(key, ast.Constant) and key.value == "version"
+    )
+
+    assert isinstance(version, ast.Constant)
+    assert version.value == __plugin_meta__.extra["version"]

@@ -14,7 +14,6 @@ from .relay import FileRelay
 from .service import ParseHubService
 
 PLUGIN_ID = "media_link_parser"
-VERSION = "0.1.0"
 
 __plugin_meta__ = PluginMetadata(
     name="媒体链接解析",
@@ -35,7 +34,7 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "tool",
-        "version": VERSION,
+        "version": "0.1.0",
         "reload_policy": "metadata",
         "ingress_route": {"lane": "remote", "passive": True},
     },
