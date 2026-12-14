@@ -66,10 +66,10 @@ async def _should_parse(event: MessageEvent) -> bool:
         return False
     links = extract_event_links(event)
     if links:
-        logger.info("ParseHub matched [{}] link(s) in the message", len(links))
+        logger.debug("ParseHub matched [{}] link(s) in the message", len(links))
         return True
     if any(segment.type in {"json", "xml"} for segment in event.get_message()):
-        logger.info("ParseHub saw a JSON/XML share without a supported link")
+        logger.debug("ParseHub saw a JSON/XML share without a supported link")
     return False
 
 
