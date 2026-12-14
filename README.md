@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/TogetsuDo/Pallas-Plugin-ParseHub/main/src/pallas_plugin_media_link_parser/assets/brand-avatar.png" width="220" height="220" alt="媒体链接解析">
+  <img src="src/pallas_plugin_media_link_parser/assets/brand-avatar.png" width="220" height="220" alt="媒体链接解析">
 </p>
 
 <h1 align="center">媒体链接解析 media_link_parser</h1>
