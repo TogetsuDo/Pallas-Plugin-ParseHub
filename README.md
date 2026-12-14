@@ -36,7 +36,7 @@ PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
 - 同一条消息最多处理 3 个链接；同一会话内相同链接默认 120 秒内去重。
 - QQ 小程序/分享卡片会尝试读取其中的链接；只有 `appid`、没有链接的小程序无法解析。
 
-支持的平台来自上游 ParseHub，包括 B 站、抖音、小红书、微博、贴吧、知乎、YouTube 等；实际可用性取决于平台解析器、登录态和本地网络。
+支持的平台来自上游 ParseHub，包括 B 站、抖音、小红书、微博、贴吧、知乎、YouTube 等；实际可用性取决于平台解析器、登录态和本地网络。平台与登录态要求见 [ParseHub 上游说明](https://github.com/z-mio/ParseHub/blob/master/README.md)。
 
 ## 配置项
 
@@ -71,13 +71,38 @@ ph set cookie bilibili
 ph set cookie xhs
 ```
 
+`ph set cookie` 的完整说明和平台支持见 [ParseHub 上游 · 高级用法](https://github.com/z-mio/ParseHub/blob/master/README.md#-高级用法)。
+
+手工编辑时，先创建并打开文件（Bot 以 root 运行时路径是 `/root/.config/parsehub/cookies.toml`）：
+
+```bash
+mkdir -p ~/.config/parsehub
+nano ~/.config/parsehub/cookies.toml
+```
+
+粘贴内容形如：
+
+```toml
+[cookie]
+bilibili = "SESSDATA=...; bili_jct=..."
+douyin = "ttwid=...; sessionid=..."
+```
+
+保存后收紧权限：
+
+```bash
+chmod 600 ~/.config/parsehub/cookies.toml
+```
+
+Cookie 里包含 `"` 或 `\` 时手工转义容易出错，优先使用 `ph set cookie`。
+
 微信视频号需要腾讯元宝（`yuanbao.tencent.com`）登录后的 Cookie：
 
 ```bash
 ph set cookie weixin_channels
 ```
 
-需要 Cookie 的平台包括 X、Instagram、Threads、YouTube、B 站、抖音、TikTok、快手、小红书、知乎、豆瓣、微信视频号等，具体以 ParseHub 上游为准。插件配置里的 `parsehub_cookie` 是所有平台共用的兜底值，多平台建议使用 `cookies.toml`。
+需要 Cookie 的平台包括 X、Instagram、Threads、YouTube、B 站、抖音、TikTok、快手、小红书、知乎、豆瓣、微信视频号等，具体以 [ParseHub 上游说明](https://github.com/z-mio/ParseHub/blob/master/README.md) 为准。插件配置里的 `parsehub_cookie` 是所有平台共用的兜底值，多平台建议使用 `cookies.toml`。
 
 Cookie 由 ParseHub 保存在本地 TOML 文件，不写入 PostgreSQL；插件每次解析时读取，修改后不需要重启。
 
