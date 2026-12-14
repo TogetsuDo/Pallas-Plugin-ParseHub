@@ -54,6 +54,9 @@ PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
 | `parsehub_forward_timeout` | `60` | 单次合并转发的请求超时秒数，范围 1–300 |
 | `parsehub_proxy` | 空 | 解析和下载使用的代理 |
 | `parsehub_cookie` | 空 | 需要登录态的平台使用的兜底 Cookie |
+| `parsehub_delivery` | `file` | 媒体交付方式：`file` 要求协议端与 Bot 同机可读路径；`http` 使用临时中转服务 |
+| `parsehub_relay_host` | 空 | HTTP 中转对外地址；留空自动探测本机地址 |
+| `parsehub_relay_port` | `21473` | HTTP 中转监听端口 |
 
 Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进分享链接。
 
@@ -83,6 +86,7 @@ Cookie 和代理不会写入插件数据目录或日志。不要把凭据写进�
 - 解析能力来自 [z-mio/ParseHub](https://github.com/z-mio/ParseHub)，本插件不内置平台解析代码。
 - 只向已知平台域名的链接交给 ParseHub；媒体地址和下载结果路径会再校验。
 - 卡片使用 Pillow 生成 Today 风格 JPEG；正文与媒体按转发超时分批合并。
+- 协议端运行在 Docker 等隔离环境时，将 `parsehub_delivery` 设为 `http`；插件只对当前任务目录提供带签名的临时下载地址，协议端需能访问 `parsehub_relay_host:parsehub_relay_port`。
 - 去重使用插件数据目录中的 SQLite，协调同机共享该目录的多个进程。
 - 下载文件位于 `data/parsehub_link/tmp/`，异常和取消会立即清理，发送后的文件保留 30 分钟供协议端读取。
 

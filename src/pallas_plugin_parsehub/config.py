@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pallas.api.config import install_hot_reload_config, plugin_config_proxy
 from pydantic import BaseModel, Field, SecretStr
 
@@ -40,6 +42,16 @@ class Config(BaseModel, extra="ignore"):
     )
     parsehub_cookie: SecretStr = Field(
         default=SecretStr(""), description="需要登录态的平台使用的兜底 Cookie。"
+    )
+    parsehub_delivery: Literal["file", "http"] = Field(
+        default="file",
+        description="媒体交给协议端的方式：file 要求同机文件系统；http 通过临时中转服务。",
+    )
+    parsehub_relay_host: str = Field(
+        default="", description="HTTP 中转对外地址；留空自动探测本机地址。"
+    )
+    parsehub_relay_port: int = Field(
+        default=21473, ge=1, le=65535, description="HTTP 中转监听端口。"
     )
 
 

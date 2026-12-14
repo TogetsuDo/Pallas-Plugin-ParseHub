@@ -219,12 +219,14 @@ class ParseHubService:
         hub: Any | None = None,
         data_root: Path | None = None,
         dedupe: Dedupe | None = None,
+        relay: Any | None = None,
     ) -> None:
         self.config = config
         self._hub = hub
         self._hub_lock = asyncio.Lock()
         self._data_root = data_root
         self.dedupe = dedupe or Dedupe()
+        self.relay = relay
         self.semaphore = asyncio.Semaphore(config.parsehub_concurrency)
 
     @property
@@ -406,7 +408,16 @@ class ParseHubService:
         cover_path: Path | None,
     ) -> bool:
         delivery = asyncio.create_task(
-            deliver_result(bot, event, parsed, paths, self.config, task_dir, cover_path)
+            deliver_result(
+                bot,
+                event,
+                parsed,
+                paths,
+                self.config,
+                task_dir,
+                cover_path,
+                self.relay if self.config.parsehub_delivery == "http" else None,
+            )
         )
         try:
             return await asyncio.shield(delivery)

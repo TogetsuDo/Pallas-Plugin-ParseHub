@@ -8,7 +8,8 @@ from nonebot.rule import Rule
 from .config import Config, plugin_config
 from .dedupe import Dedupe
 from .links import extract_event_links
-from .paths import dedupe_database_path
+from .paths import dedupe_database_path, task_root
+from .relay import FileRelay
 from .service import ParseHubService
 
 PLUGIN_ID = "parsehub_link"
@@ -30,9 +31,15 @@ __plugin_meta__ = PluginMetadata(
     },
 )
 
+RELAY = FileRelay(
+    task_root(),
+    port=plugin_config.parsehub_relay_port,
+    public_host=plugin_config.parsehub_relay_host,
+)
 SERVICE = ParseHubService(
     plugin_config,
     dedupe=Dedupe(dedupe_database_path()),
+    relay=RELAY,
 )
 _cleanup_task: asyncio.Task | None = None
 
@@ -85,15 +92,20 @@ async def _start_cleanup() -> None:
         logger.warning(
             "ParseHub egress is enabled without per-hop SSRF controls; isolate the bot network"
         )
+    try:
+        await RELAY.start()
+    except Exception as exc:
+        logger.warning("ParseHub relay failed to start [{}]", type(exc).__name__)
+        SERVICE.relay = None
     await _cleanup_stale_files()
     _cleanup_task = asyncio.create_task(_cleanup_periodically())
 
 
 async def _stop_cleanup() -> None:
-    if _cleanup_task is None:
-        return
-    _cleanup_task.cancel()
-    await asyncio.gather(_cleanup_task, return_exceptions=True)
+    if _cleanup_task is not None:
+        _cleanup_task.cancel()
+        await asyncio.gather(_cleanup_task, return_exceptions=True)
+    await RELAY.stop()
 
 
 driver = get_driver()

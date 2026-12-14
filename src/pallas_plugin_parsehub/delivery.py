@@ -41,6 +41,12 @@ def _node(bot: Any, message_type: str, data: dict[str, str]) -> dict[str, Any]:
     }
 
 
+def _ref(path: Path, task_dir: Path, relay: Any | None) -> str:
+    if relay is not None:
+        return relay.url_for(path, task_dir)
+    return path.resolve().as_uri()
+
+
 async def _send_text(bot: Any, event: Any, text: str) -> bool:
     try:
         await bot.send(event, Message(text))
@@ -73,6 +79,7 @@ async def _send_card(
     files: list[Path],
     cover_path: Path | None,
     task_dir: Path,
+    relay: Any | None,
 ) -> bool:
     cover = next((path for path in files if media_type(path) == "image"), cover_path)
     card_path = task_dir / "card.jpg"
@@ -86,7 +93,7 @@ async def _send_card(
         mark_delivery_uncertain(task_dir)
         await bot.send(
             event,
-            Message([MessageSegment.image(file=card_path.resolve().as_uri())]),
+            Message([MessageSegment.image(file=_ref(card_path, task_dir, relay))]),
         )
         return True
     except Exception as exc:
@@ -95,29 +102,29 @@ async def _send_card(
         return await _send_link_fallback(bot, event, parsed)
 
 
-async def _send_one(bot: Any, event: Any, path: Path, task_dir: Path) -> bool:
+async def _send_one(bot: Any, event: Any, path: Path, task_dir: Path, relay: Any | None) -> bool:
     kind = media_type(path)
     mark_delivery_uncertain(task_dir)
+    ref = _ref(path, task_dir, relay)
     try:
         if kind == "image":
-            await bot.send(event, Message([MessageSegment.image(file=path.resolve().as_uri())]))
+            await bot.send(event, Message([MessageSegment.image(file=ref)]))
         elif kind == "video":
-            await bot.send(event, Message([MessageSegment.video(file=path.resolve().as_uri())]))
+            await bot.send(event, Message([MessageSegment.video(file=ref)]))
         else:
-            file_ref = path.resolve().as_uri()
             group_id = getattr(event, "group_id", None)
             if group_id is not None:
                 await bot.call_api(
                     "upload_group_file",
                     group_id=group_id,
-                    file=file_ref,
+                    file=ref,
                     name=path.name,
                 )
             else:
                 await bot.call_api(
                     "upload_private_file",
                     user_id=event.user_id,
-                    file=file_ref,
+                    file=ref,
                     name=path.name,
                 )
         return True
@@ -132,7 +139,7 @@ async def _send_one(bot: Any, event: Any, path: Path, task_dir: Path) -> bool:
                 await bot.call_api(
                     api,
                     **target,
-                    file=path.resolve().as_uri(),
+                    file=ref,
                     name=path.name,
                 )
                 return True
@@ -151,6 +158,7 @@ async def _send_forward(
     files: list[Path],
     config: Config,
     task_dir: Path,
+    relay: Any | None,
 ) -> bool:
     if any(media_type(path) not in {"image", "video"} for path in files):
         return False
@@ -170,7 +178,7 @@ async def _send_forward(
         _node(
             bot,
             media_type(path),
-            {"file": path.resolve().as_uri()},
+            {"file": _ref(path, task_dir, relay)},
         )
         for path in files
     )
@@ -197,6 +205,7 @@ async def deliver_result(
     config: Config,
     task_dir: Path,
     cover_path: Path | None = None,
+    relay: Any | None = None,
 ) -> bool:
     """先发链接图片卡，再把长正文与媒体合并转发。"""
     body = _body(parsed, config)
@@ -213,7 +222,7 @@ async def deliver_result(
             continue
         accepted.append(path)
 
-    card_sent = await _send_card(bot, event, parsed, accepted, cover_path, task_dir)
+    card_sent = await _send_card(bot, event, parsed, accepted, cover_path, task_dir, relay)
     content_sent = True
     forward_media = len(accepted) > 1 or len(body) > 200
     if accepted and forward_media:
@@ -221,19 +230,19 @@ async def deliver_result(
         for start in range(0, len(accepted), chunk_size):
             batch = accepted[start : start + chunk_size]
             caption = body if start == 0 and (len(body) > 200 or len(accepted) > 1) else ""
-            if await _send_forward(bot, event, caption, batch, config, task_dir):
+            if await _send_forward(bot, event, caption, batch, config, task_dir, relay):
                 continue
             if caption:
                 content_sent = await _send_text(bot, event, caption) and content_sent
             for path in batch:
-                content_sent = await _send_one(bot, event, path, task_dir) and content_sent
+                content_sent = await _send_one(bot, event, path, task_dir, relay) and content_sent
     elif accepted:
         if body:
             content_sent = await _send_text(bot, event, body)
-        content_sent = await _send_one(bot, event, accepted[0], task_dir) and content_sent
+        content_sent = await _send_one(bot, event, accepted[0], task_dir, relay) and content_sent
     elif body:
         if len(body) > 200:
-            content_sent = await _send_forward(bot, event, body, [], config, task_dir)
+            content_sent = await _send_forward(bot, event, body, [], config, task_dir, relay)
             if not content_sent:
                 content_sent = await _send_text(bot, event, body)
         else:
