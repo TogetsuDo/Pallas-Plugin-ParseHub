@@ -21,6 +21,12 @@ def dedupe_database_path() -> Path:
     return plugin_data_dir(PLUGIN_NAME, create=False) / "dedupe.sqlite3"
 
 
+def font_cache_dir() -> Path:
+    path = plugin_data_dir(PLUGIN_NAME) / "fonts"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def create_task_dir(root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     return Path(tempfile.mkdtemp(prefix="task-", dir=root))

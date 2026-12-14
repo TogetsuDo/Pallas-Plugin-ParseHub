@@ -9,7 +9,7 @@ from nonebot import logger
 
 from .config import Config
 from .dedupe import Dedupe
-from .delivery import deliver_result, media_type
+from .delivery import deliver_result
 from .links import content_key, is_safe_link, is_safe_media_url, session_key
 from .paths import (
     UNCERTAIN_DELIVERY_MARKER,
@@ -19,7 +19,6 @@ from .paths import (
 )
 
 _MAX_LINKS_PER_MESSAGE = 3
-_MAX_CARD_COVER_BYTES = 4 * 1024 * 1024
 _SAFE_OUTPUT_EXTENSION = re.compile(r"[A-Za-z0-9]{1,16}\Z")
 _DEDUPE_LEASE_RENEW_SECONDS = 60
 
@@ -162,37 +161,6 @@ async def _download_media_item(
             item.video_url = video_url
 
 
-async def _download_card_cover(
-    parsed: Any,
-    task_dir: Path,
-    *,
-    proxy: str | None,
-    max_bytes: int,
-    max_total_bytes: int,
-) -> Path | None:
-    if max_total_bytes > 0 and not any(media_type(path) == "image" for path in task_dir.rglob("*")):
-        for item in _items(getattr(parsed, "media", None)):
-            url = str(getattr(item, "thumb_url", "") or "")
-            if not is_safe_media_url(url):
-                continue
-            cover_path = task_dir / "card-cover.jpg"
-            try:
-                return await _download_url_limited(
-                    url,
-                    cover_path,
-                    proxy=proxy,
-                    max_bytes=min(max_bytes, max_total_bytes, _MAX_CARD_COVER_BYTES),
-                )
-            except DownloadLimitExceeded:
-                cover_path.unlink(missing_ok=True)
-                logger.warning("ParseHub card cover exceeded its download limit")
-                return None
-            except Exception as exc:
-                logger.warning("ParseHub card cover download failed [{}]", type(exc).__name__)
-                return None
-    return None
-
-
 async def _new_parsehub() -> Any:
     def create():
         from parsehub import ParseHub
@@ -318,16 +286,8 @@ class ParseHubService:
             paths, skipped = await self._download_result(
                 parsed, task_dir, proxy, max_bytes, max_total_bytes
             )
-            remaining_bytes = max_total_bytes - sum(path.stat().st_size for path in paths)
-            cover_path = await _download_card_cover(
-                parsed,
-                task_dir,
-                proxy=proxy,
-                max_bytes=max_bytes,
-                max_total_bytes=remaining_bytes,
-            )
 
-        delivered = await self._deliver(bot, event, parsed, paths, task_dir, cover_path)
+        delivered = await self._deliver(bot, event, parsed, paths, task_dir, proxy=proxy or "")
         if skipped:
             logger.warning(
                 "ParseHub skipped [{}] media file(s) at the download limit",
@@ -405,7 +365,7 @@ class ParseHubService:
         parsed: Any,
         paths: list[Path],
         task_dir: Path,
-        cover_path: Path | None,
+        proxy: str = "",
     ) -> bool:
         delivery = asyncio.create_task(
             deliver_result(
@@ -415,8 +375,8 @@ class ParseHubService:
                 paths,
                 self.config,
                 task_dir,
-                cover_path,
                 self.relay if self.config.parsehub_delivery == "http" else None,
+                proxy,
             )
         )
         try:

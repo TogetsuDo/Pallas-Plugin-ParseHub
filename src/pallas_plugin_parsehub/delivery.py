@@ -77,16 +77,23 @@ async def _send_card(
     event: Any,
     parsed: Any,
     files: list[Path],
-    cover_path: Path | None,
     task_dir: Path,
     relay: Any | None,
+    proxy: str = "",
 ) -> bool:
-    cover = next((path for path in files if media_type(path) == "image"), cover_path)
-    card_path = task_dir / "card.jpg"
     try:
-        await asyncio.to_thread(render_card, parsed, cover, card_path)
+        card_path = await asyncio.to_thread(
+            render_card,
+            parsed,
+            files,
+            task_dir,
+            proxy,
+        )
     except Exception as exc:
         logger.warning("ParseHub image card rendering failed [{}]", type(exc).__name__)
+        return await _send_link_fallback(bot, event, parsed)
+    if card_path is None:
+        logger.warning("ParseHub image card rendering produced no cover")
         return await _send_link_fallback(bot, event, parsed)
 
     try:
@@ -204,8 +211,8 @@ async def deliver_result(
     files: list[Path],
     config: Config,
     task_dir: Path,
-    cover_path: Path | None = None,
     relay: Any | None = None,
+    proxy: str = "",
 ) -> bool:
     """先发链接图片卡，再把长正文与媒体合并转发。"""
     body = _body(parsed, config)
@@ -222,7 +229,7 @@ async def deliver_result(
             continue
         accepted.append(path)
 
-    card_sent = await _send_card(bot, event, parsed, accepted, cover_path, task_dir, relay)
+    card_sent = await _send_card(bot, event, parsed, accepted, task_dir, relay, proxy)
     content_sent = True
     forward_media = len(accepted) > 1 or len(body) > 200
     if accepted and forward_media:

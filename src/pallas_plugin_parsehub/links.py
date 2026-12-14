@@ -102,13 +102,14 @@ def is_safe_link(url: str) -> bool:
     return False
 
 
-def is_safe_media_url(url: str) -> bool:
-    """拒绝非 HTTPS、用户信息、IP 字面量和明显的本机/内部媒体地址。"""
+def is_safe_media_url(url: str, *, allow_http: bool = False) -> bool:
+    """拒绝非 HTTPS（或显式允许 HTTP）、用户信息、IP 字面量和明显的本机/内部媒体地址。"""
     parts = _parts(url)
     if parts is None:
         return False
     parsed, host = parts
-    if parsed.scheme.lower() != "https" or host.endswith(_BLOCKED_SUFFIXES) or "." not in host:
+    schemes = {"http", "https"} if allow_http else {"https"}
+    if parsed.scheme.lower() not in schemes or host.endswith(_BLOCKED_SUFFIXES) or "." not in host:
         return False
     try:
         return ipaddress.ip_address(host).is_global

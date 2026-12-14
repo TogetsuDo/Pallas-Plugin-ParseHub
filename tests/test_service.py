@@ -311,7 +311,7 @@ async def test_live_photo_download_keeps_both_files_for_one_media_item(tmp_path,
             return SimpleNamespace(media=[SimpleNamespace(path=image)])
 
     class CaptureService(ParseHubService):
-        async def _deliver(self, bot, event, parsed, paths, task_dir, cover_path=None):
+        async def _deliver(self, bot, event, parsed, paths, task_dir, proxy=""):
             self.delivered_paths = paths
             return True
 
@@ -380,10 +380,7 @@ async def test_download_size_limit_is_enforced_during_parsehub_download(tmp_path
     assert result.callback_was_used
     assert result.connections == 1
     assert result.concurrency == 1
-    task_dir = next((tmp_path / "tmp").glob("task-*"))
-    assert (task_dir / ".delivery-in-flight").exists()
-    assert (task_dir / "card.jpg").is_file()
-    assert not list(task_dir.rglob("partial.jpg"))
+    assert not list((tmp_path / "tmp").glob("task-*"))
 
 
 @pytest.mark.asyncio
@@ -432,42 +429,6 @@ async def test_total_download_limit_is_shared_across_media_files(tmp_path):
     assert result.attempted_sizes == sizes
     assert [path.stat().st_size for path in downloaded] == [sizes[0], sizes[2]]
     assert sum(path.stat().st_size for path in downloaded) <= 1024 * 1024
-
-
-@pytest.mark.asyncio
-async def test_card_cover_uses_only_the_remaining_work_download_budget(tmp_path, monkeypatch):
-    import pallas_plugin_parsehub.service as service_module
-
-    requested = {}
-
-    async def download_cover(url, path, *, proxy, max_bytes):
-        requested["url"] = url
-        requested["max_bytes"] = max_bytes
-        path.write_bytes(b"cover")
-        return path
-
-    monkeypatch.setattr(service_module, "_download_url_limited", download_cover)
-    parsed = SimpleNamespace(
-        media=[
-            SimpleNamespace(
-                thumb_url="https://cdn.example.com/thumb.jpg",
-            )
-        ]
-    )
-
-    cover = await service_module._download_card_cover(
-        parsed,
-        tmp_path,
-        proxy=None,
-        max_bytes=10_000,
-        max_total_bytes=3_000,
-    )
-
-    assert cover == tmp_path / "card-cover.jpg"
-    assert requested == {
-        "url": "https://cdn.example.com/thumb.jpg",
-        "max_bytes": 3_000,
-    }
 
 
 @pytest.mark.asyncio
@@ -542,10 +503,7 @@ async def test_ytdlp_media_without_byte_progress_is_skipped(tmp_path):
         make_event(),
         "https://www.bilibili.com/video/BV1xx411c7mD",
     )
-    task_dir = next((tmp_path / "tmp").glob("task-*"))
-    assert (task_dir / ".delivery-in-flight").exists()
-    assert (task_dir / "card.jpg").is_file()
-    assert not list(task_dir.glob("media-*"))
+    assert not list((tmp_path / "tmp").glob("task-*"))
 
 
 @pytest.mark.asyncio
@@ -748,7 +706,4 @@ async def test_oversized_files_are_not_sent_and_are_still_cleaned(tmp_path):
         if isinstance(message, list)
         for segment in message
     )
-    task_dir = next((tmp_path / "tmp").glob("task-*"))
-    assert (task_dir / ".delivery-in-flight").exists()
-    assert (task_dir / "card.jpg").is_file()
-    assert not list(task_dir.rglob("large.jpg"))
+    assert not list((tmp_path / "tmp").glob("task-*"))
