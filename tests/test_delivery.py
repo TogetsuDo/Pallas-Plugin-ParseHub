@@ -21,7 +21,7 @@ class FakeBot:
         self.sent = []
         self.calls = []
 
-    async def send(self, event, message):
+    async def send(self, event, message, **kwargs):
         self.sent.append((event, message))
 
     async def call_api(self, api, **kwargs):
@@ -256,10 +256,10 @@ async def test_timed_out_media_retains_files_until_stale_cleanup(tmp_path):
             if api == "send_group_forward_msg":
                 raise TimeoutError
 
-        async def send(self, event, message):
+        async def send(self, event, message, **kwargs):
             if any(segment.type in {"image", "video"} for segment in message):
                 raise TimeoutError
-            await super().send(event, message)
+            await super().send(event, message, **kwargs)
 
     files = []
     for index in range(2):
@@ -284,3 +284,92 @@ async def test_timed_out_media_retains_files_until_stale_cleanup(tmp_path):
     expired_at = task_dir.stat().st_mtime + STALE_AFTER_SECONDS + 1
     assert cleanup_stale_task_dirs(tmp_path, now=expired_at) == 1
     assert not task_dir.exists()
+
+
+@pytest.mark.asyncio
+async def test_action_failed_video_falls_back_to_group_file(tmp_path):
+    class ActionFailed(Exception):
+        pass
+
+    class VideoFailBot(FakeBot):
+        async def send(self, event, message, **kwargs):
+            if any(segment.type == "video" for segment in message):
+                raise ActionFailed
+            await super().send(event, message, **kwargs)
+
+        async def call_api(self, api, **kwargs):
+            self.calls.append((api, kwargs))
+
+    task_dir = tmp_path / "task-1"
+    task_dir.mkdir()
+    video = task_dir / "video.mp4"
+    video.write_bytes(b"video")
+    bot = VideoFailBot()
+
+    delivered = await deliver_result(
+        bot,
+        make_event(group_id=100),
+        make_parsed("正文"),
+        [video],
+        Config(),
+        task_dir,
+    )
+
+    assert delivered
+    assert any(api == "upload_group_file" for api, _ in bot.calls)
+
+
+@pytest.mark.asyncio
+async def test_uncertain_video_network_error_skips_file_fallback(tmp_path):
+    class NetworkError(Exception):
+        pass
+
+    class NetworkFailBot(FakeBot):
+        async def send(self, event, message, **kwargs):
+            if any(segment.type == "video" for segment in message):
+                raise NetworkError
+            await super().send(event, message, **kwargs)
+
+    task_dir = tmp_path / "task-1"
+    task_dir.mkdir()
+    video = task_dir / "video.mp4"
+    video.write_bytes(b"video")
+    bot = NetworkFailBot()
+
+    delivered = await deliver_result(
+        bot,
+        make_event(group_id=100),
+        make_parsed("正文"),
+        [video],
+        Config(),
+        task_dir,
+    )
+
+    assert not delivered
+    assert not any(api == "upload_group_file" for api, _ in bot.calls)
+    assert (task_dir / UNCERTAIN_DELIVERY_MARKER).exists()
+
+
+@pytest.mark.asyncio
+async def test_send_uses_configured_timeout(tmp_path):
+    class CaptureBot(FakeBot):
+        def __init__(self):
+            super().__init__()
+            self.kwargs = []
+
+        async def send(self, event, message, **kwargs):
+            self.kwargs.append(kwargs)
+            await super().send(event, message, **kwargs)
+
+    task_dir = tmp_path / "task-1"
+    task_dir.mkdir()
+    video = task_dir / "video.mp4"
+    video.write_bytes(b"video")
+    bot = CaptureBot()
+    config = Config(parsehub_send_timeout=77)
+
+    await deliver_result(
+        bot, make_event(group_id=100), make_parsed("正文"), [video], config, task_dir
+    )
+
+    assert any(item.get("_timeout") == 77 for item in bot.kwargs)

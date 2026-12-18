@@ -21,6 +21,10 @@ def dedupe_database_path() -> Path:
     return plugin_data_dir(PLUGIN_NAME, create=False) / "dedupe.sqlite3"
 
 
+def stats_database_path() -> Path:
+    return plugin_data_dir(PLUGIN_NAME, create=False) / "parse_stats.sqlite3"
+
+
 def font_cache_dir() -> Path:
     path = plugin_data_dir(PLUGIN_NAME) / "fonts"
     path.mkdir(parents=True, exist_ok=True)

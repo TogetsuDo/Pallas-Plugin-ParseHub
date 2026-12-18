@@ -4,14 +4,15 @@ from pathlib import Path
 from pallas_plugin_media_link_parser import __plugin_meta__
 
 
-def test_plugin_is_passive_and_onebot_v11_only():
+def test_plugin_is_auto_and_command_enabled_for_onebot_v11():
     assert __plugin_meta__.supported_adapters == {"~onebot.v11"}
     assert "自动解析" in __plugin_meta__.usage
     assert "小程序" in __plugin_meta__.usage
     assert "无需命令" in __plugin_meta__.usage
-    assert __plugin_meta__.extra["version"] == "0.1.1"
-    assert "command_permissions" not in __plugin_meta__.extra
-    assert "menu_data" not in __plugin_meta__.extra
+    assert "牛牛解析" in __plugin_meta__.usage
+    assert __plugin_meta__.extra["version"] == "0.2.0"
+    assert __plugin_meta__.extra["command_permissions"]
+    assert __plugin_meta__.extra["menu_data"]
     assert __plugin_meta__.extra["ingress_route"] == {
         "lane": "remote",
         "passive": True,

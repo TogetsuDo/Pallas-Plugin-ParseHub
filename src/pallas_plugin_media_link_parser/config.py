@@ -20,7 +20,13 @@ class Config(BaseModel, extra="ignore"):
     )
     parsehub_concurrency: int = Field(default=2, ge=1, le=8, description="同时处理的作品数。")
     parsehub_timeout: int = Field(
-        default=180, ge=5, le=600, description="单个作品的解析与下载总超时秒数。"
+        default=180, ge=5, le=600, description="单个作品解析阶段或下载阶段的超时秒数。"
+    )
+    parsehub_parse_retries: int = Field(
+        default=1, ge=0, le=3, description="解析遇到临时网络错误时的额外重试次数。"
+    )
+    parsehub_send_timeout: int = Field(
+        default=120, ge=5, le=600, description="单次消息、媒体或文件发送的超时秒数。"
     )
     parsehub_max_file_mb: int = Field(
         default=100, ge=1, le=2048, description="单个媒体文件的下载上限（MB）。"

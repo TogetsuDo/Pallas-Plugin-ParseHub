@@ -4,7 +4,7 @@
 
 <h1 align="center">媒体链接解析 media_link_parser</h1>
 
-<p align="center">群聊与私聊里出现受支持的分享链接时自动解析，发送信息卡片与媒体。没有主动命令。</p>
+<p align="center">群聊与私聊里出现受支持的分享链接时自动解析，发送信息卡片与媒体；也支持手动解析与统计查看。</p>
 
 <p align="center">
   <img alt="社区插件" src="https://img.shields.io/badge/%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-4B5563">
@@ -12,7 +12,7 @@
   <img alt="版本" src="https://img.shields.io/github/v/tag/TogetsuDo/Pallas-Plugin-ParseHub?label=%E7%89%88%E6%9C%AC&color=2563EB">
 </p>
 
-当前版本：v0.1.0
+当前版本：v0.2.0
 
 需要 Pallas-Bot **4.0.0** 或更高版本，且仅支持 OneBot v11。
 
@@ -20,9 +20,9 @@
 
 可在控制台插件商店安装，也可按社区插件目录放入 `local/plugins/media_link_parser/`。
 
-安装或更新后重启 Bot，使插件和后台清理任务完成注册。
+安装或更新后重启 Bot，使插件、命令和后台清理任务完成注册。出站网络开关默认关闭；当前部署需在配置或环境变量中启用后才会解析。
 
-出站网络开关默认关闭。启用前请确认 Bot 所在网络已隔离内网访问，或能够接受未校验出站请求的风险：
+启用前请确认 Bot 所在网络已隔离内网访问，或能够接受未校验出站请求的风险：
 
 ```dotenv
 PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
@@ -34,7 +34,12 @@ PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
 - 先发送一张信息卡片，再按顺序发送图片、视频和正文。
 - 多个媒体或长正文会合并成一条转发消息分批发送；协议端不支持合并转发时回退为普通消息。
 - 同一条消息最多处理 3 个链接；同一会话内相同链接默认 120 秒内去重。
-- QQ 小程序/分享卡片会尝试读取其中的链接；只有 `appid`、没有链接的小程序无法解析。
+- QQ 小程序、新闻、音乐分享卡片会优先读取结构化链接字段，并保留原始文本兜底；只有 `appid`、没有链接的小程序无法解析。
+- B 站短链会先展开并逐跳校验平台域名；解析失败时回退原链接并有限重试临时网络错误。
+- 媒体下载失败或超过限制时，仍会发送信息卡片、正文与原链接，并提示未发送的媒体数量。
+- 视频发送被协议端明确拒绝时尝试群文件/私聊文件兜底；发送结果不确定时避免重复发送。
+- 手动解析：`牛牛解析 链接或 BV 号`，或引用一条分享卡片/消息后发送 `牛牛解析`。
+- 成功率统计：`牛牛解析 统计`，查看今天和近 7 天的解析、下载、发送与去重数据。
 
 支持的平台来自上游 ParseHub，包括 B 站、抖音、小红书、微博、贴吧、知乎、YouTube 等；实际可用性取决于平台解析器、登录态和本地网络。平台与登录态要求见 [ParseHub 上游说明](https://github.com/z-mio/ParseHub/blob/master/README.md)。
 
@@ -48,7 +53,9 @@ PARSEHUB_ALLOW_UNVERIFIED_EGRESS=true
 | `parsehub_allow_unverified_egress` | `false` | 显式接受未校验的出站网络风险；关闭时完全不解析 |
 | `parsehub_dedupe_seconds` | `120` | 同一群或私聊内相同链接的去重秒数，`0` 关闭成功结果去重 |
 | `parsehub_concurrency` | `2` | 同时处理的作品数，范围 1–8 |
-| `parsehub_timeout` | `180` | 单个作品的解析与下载总超时秒数，范围 5–600 |
+| `parsehub_timeout` | `180` | 单个作品解析阶段或下载阶段的超时秒数，范围 5–600 |
+| `parsehub_parse_retries` | `1` | 解析临时网络错误的额外重试次数，范围 0–3 |
+| `parsehub_send_timeout` | `120` | 单次消息、媒体或文件发送超时秒数，范围 5–600 |
 | `parsehub_max_file_mb` | `100` | 单个媒体文件的下载上限（MB），范围 1–2048 |
 | `parsehub_max_total_mb` | `256` | 单个作品的媒体与封面下载总量上限（MB），范围 1–512 |
 | `parsehub_max_media_items` | `20` | 单个作品最多处理的媒体数量，范围 1–100 |
@@ -110,9 +117,10 @@ Cookie 由 ParseHub 保存在本地 TOML 文件，不写入 PostgreSQL；插件�
 
 | 现象 | 处理 |
 | --- | --- |
-| 发链接没有任何反应 | 确认 `parsehub_allow_unverified_egress` 和 `parsehub_auto` 均已开启，且链接属于支持的平台。 |
-| 只有卡片没有媒体 | 媒体可能超过单文件或单作品上限，或平台解析器未返回可下载媒体；查看 Bot 日志中的 ParseHub 警告。 |
-| 合并转发变成多条普通消息 | 协议端未实现 `send_group_forward_msg` / `send_private_forward_msg`，插件已自动回退。 |
+| 发链接没有任何反应 | 确认 `parsehub_allow_unverified_egress` 和 `parsehub_auto` 均已开启，且链接属于支持的平台；可引用卡片发送 `牛牛解析` 手动重试。 |
+| 只有卡片没有媒体 | 媒体可能超过单文件或单作品上限，或下载失败；插件会保留信息卡片与链接并提示未发送数量。 |
+| 合并转发变成多条普通消息 | 协议端未实现 `send_group_forward_msg` / `send_private_forward_msg`，插件已自动回退；结果不确定的请求不会重复补发。 |
+| 想查看失败情况 | 发送 `牛牛解析 统计` 查看近期解析、下载与发送成功率，或查看 Bot 日志中的 ParseHub 分阶段警告。 |
 | 卡片中文显示不完整 | 系统缺少可用中文字体，安装后重启 Bot。 |
 | 解析失败并提示网络错误 | 检查代理、Cookie、平台登录态和外网连通性。 |
 | 临时文件占用磁盘 | 发送后的任务目录保留 30 分钟；过期文件启动时清理并每 5 分钟重试。 |
@@ -125,7 +133,8 @@ Cookie 由 ParseHub 保存在本地 TOML 文件，不写入 PostgreSQL；插件�
 - 配置定义：[`src/pallas_plugin_media_link_parser/config.py`](./src/pallas_plugin_media_link_parser/config.py)
 - 解析与下载：[`src/pallas_plugin_media_link_parser/service.py`](./src/pallas_plugin_media_link_parser/service.py)
 - 卡片与发送：[`src/pallas_plugin_media_link_parser/card/`](./src/pallas_plugin_media_link_parser/card/)、[`delivery.py`](./src/pallas_plugin_media_link_parser/delivery.py)
-- 链接识别与去重：[`links.py`](./src/pallas_plugin_media_link_parser/links.py)、[`dedupe.py`](./src/pallas_plugin_media_link_parser/dedupe.py)
+- 链接识别、短链展开与去重：[`links.py`](./src/pallas_plugin_media_link_parser/links.py)、[`resolve.py`](./src/pallas_plugin_media_link_parser/resolve.py)、[`dedupe.py`](./src/pallas_plugin_media_link_parser/dedupe.py)
+- 命令与统计：[`commands.py`](./src/pallas_plugin_media_link_parser/commands.py)、[`stats.py`](./src/pallas_plugin_media_link_parser/stats.py)
 
 实现要点：
 

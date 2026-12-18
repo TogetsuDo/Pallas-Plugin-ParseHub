@@ -4,7 +4,7 @@
   "description": "群聊与私聊自动解析受支持的社交媒体分享链接，发送信息卡片与媒体。",
   "repository": "https://github.com/TogetsuDo/Pallas-Plugin-ParseHub.git",
   "ref": "main",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "TogetsuDo",
   "homepage": "https://github.com/TogetsuDo/Pallas-Plugin-ParseHub",
   "icon": "https://raw.githubusercontent.com/TogetsuDo/Pallas-Plugin-ParseHub/main/src/pallas_plugin_media_link_parser/assets/icon.png",

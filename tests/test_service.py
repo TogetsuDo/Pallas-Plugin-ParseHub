@@ -18,7 +18,7 @@ class FakeBot:
         self.calls = []
         self.on_send = on_send
 
-    async def send(self, event, message):
+    async def send(self, event, message, **kwargs):
         self.calls.append(("send", message))
         if self.on_send:
             await self.on_send(message)
@@ -562,10 +562,10 @@ async def test_failed_delivery_releases_dedupe_for_retry(tmp_path):
     service = make_service(tmp_path, hub)
 
     class ImageFailureBot(FakeBot):
-        async def send(self, event, message):
+        async def send(self, event, message, **kwargs):
             if any(segment.type == "image" for segment in message):
                 raise TimeoutError
-            await super().send(event, message)
+            await super().send(event, message, **kwargs)
 
     first = await service.handle(
         ImageFailureBot(),
@@ -616,13 +616,15 @@ async def test_download_failure_cleans_partial_local_files(tmp_path):
 
     hub = FakeHub(BrokenResult([SimpleNamespace(url="https://cdn.example.com/1.jpg")]))
     service = make_service(tmp_path, hub)
+    bot = FakeBot()
 
-    assert not await service.handle(
-        FakeBot(),
+    assert await service.handle(
+        bot,
         make_event(),
         "https://www.bilibili.com/video/BV1xx411c7mD",
     )
     assert paths_below(tmp_path) == []
+    assert any("1 个媒体未发送" in str(message) for _, message in bot.calls if _ == "send")
 
 
 @pytest.mark.asyncio
@@ -728,3 +730,115 @@ async def test_oversized_files_are_not_sent_and_are_still_cleaned(tmp_path):
         for segment in message
     )
     assert not list((tmp_path / "tmp").glob("task-*"))
+
+
+@pytest.mark.asyncio
+async def test_short_link_expands_before_original_and_falls_back_after_failure(
+    tmp_path, monkeypatch
+):
+    import pallas_plugin_media_link_parser.service as service_module
+    from pallas_plugin_media_link_parser.links import is_safe_link
+
+    class FallbackHub(FakeHub):
+        async def parse(self, url, *, proxy=None, cookie=None):
+            self.parsed.append((url, proxy, cookie))
+            if "expanded" in url:
+                raise RuntimeError("expanded parse failed")
+            return self.result
+
+    hub = FallbackHub(FakeParseResult([]))
+    service = make_service(tmp_path, hub, parsehub_parse_retries=0)
+
+    async def fake_expand(url, *, proxy=None, timeout=15.0):
+        assert url == "https://b23.tv/abc"
+        return "https://www.bilibili.com/video/BVexpanded11"
+
+    monkeypatch.setattr(service_module, "expand_short_link", fake_expand)
+    assert is_safe_link("https://www.bilibili.com/video/BVexpanded11")
+
+    assert await service.handle(
+        FakeBot(),
+        make_event(),
+        "https://b23.tv/abc",
+    )
+    assert [entry[0] for entry in hub.parsed] == [
+        "https://www.bilibili.com/video/BVexpanded11",
+        "https://b23.tv/abc",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_transient_parse_failure_is_retried_once(tmp_path):
+    class FlakyHub(FakeHub):
+        def __init__(self, result):
+            super().__init__(result)
+            self.attempts = 0
+
+        async def parse(self, url, *, proxy=None, cookie=None):
+            self.attempts += 1
+            if self.attempts == 1:
+                raise TimeoutError
+            return await super().parse(url, proxy=proxy, cookie=cookie)
+
+    hub = FlakyHub(FakeParseResult([]))
+    service = make_service(tmp_path, hub, parsehub_parse_retries=1)
+
+    assert await service.handle(
+        FakeBot(),
+        make_event(),
+        "https://www.bilibili.com/video/BV1xx411c7mD",
+    )
+    assert hub.attempts == 2
+    assert len(hub.parsed) == 1
+
+
+@pytest.mark.asyncio
+async def test_partial_media_download_failure_still_delivers_remaining_media(tmp_path):
+    class PartialResult(FakeParseResult):
+        async def download(self, path, *, proxy=None, callback=None, connections=4, concurrency=4):
+            item = self.media
+            if "broken" in item.url:
+                raise RuntimeError("item download failed")
+            output = Path(path) / "download"
+            output.mkdir(parents=True)
+            file = output / "image.jpg"
+            file.write_bytes(b"image")
+            if callback:
+                await callback(file.stat().st_size, file.stat().st_size, "bytes")
+            return SimpleNamespace(media=[SimpleNamespace(path=file)])
+
+    result = PartialResult(
+        [
+            SimpleNamespace(url="https://cdn.example.com/broken.jpg"),
+            SimpleNamespace(url="https://cdn.example.com/good.jpg"),
+        ]
+    )
+    bot = FakeBot()
+    service = make_service(tmp_path, FakeHub(result))
+
+    assert await service.handle(
+        bot,
+        make_event(),
+        "https://www.bilibili.com/video/BV1xx411c7mD",
+    )
+    assert len(list((tmp_path / "tmp").glob("task-*/media-002/download/image.jpg"))) == 1
+    assert any("1 个媒体未发送" in str(message) for _, message in bot.calls if _ == "send")
+
+
+@pytest.mark.asyncio
+async def test_manual_force_parse_bypasses_dedupe_and_records_stats(tmp_path):
+    from pallas_plugin_media_link_parser.stats import Stats
+
+    hub = FakeHub(FakeParseResult([]))
+    service = make_service(tmp_path, hub)
+    service.stats = Stats()
+    url = "https://www.bilibili.com/video/BV1xx411c7mD"
+
+    assert await service.handle(FakeBot(), make_event(), url)
+    assert not await service.handle(FakeBot(), make_event(), url)
+    assert await service.handle(FakeBot(), make_event(), url, force=True)
+    assert len(hub.parsed) == 2
+    snapshot = service.stats.snapshot()
+    assert snapshot["today"][("parse", "success")] == 2
+    assert snapshot["today"][("deliver", "success")] == 2
+    assert snapshot["today"][("skipped", "duplicate")] == 1

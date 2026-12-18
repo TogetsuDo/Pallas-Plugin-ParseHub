@@ -97,3 +97,57 @@ def test_session_key_is_shared_across_bots_but_not_groups():
     assert session_key(group_a) == "group:100"
     assert session_key(group_b) == "group:200"
     assert session_key(private) == "private:1"
+
+
+def test_qq_miniapp_json_card_extracts_structured_qqdocurl():
+    from nonebot.adapters.onebot.v11 import Message, MessageSegment
+
+    from pallas_plugin_media_link_parser.links import extract_message_links_detailed
+
+    raw = (
+        '{"ver":"1.0.0.19","prompt":"[QQ小程序]知更鸟","app":"com.tencent.miniapp_01",'
+        '"meta":{"detail_1":{"appid":"1109937557","title":"哔哩哔哩",'
+        '"icon":"https://miniapp.gtimg.cn/icon.jpg",'
+        '"preview":"https://qq.ugcimg.cn/preview.jpg",'
+        '"url":"m.q.qq.com/a/s/123",'
+        '"qqdocurl":"https://b23.tv/S9DodEM?share_source=qq&amp;bbid=abc"}}}'
+    )
+    message = Message([MessageSegment("json", {"data": raw})])
+
+    result = extract_message_links_detailed(message, plaintext="")
+
+    assert result.links == ["https://b23.tv/S9DodEM?share_source=qq&bbid=abc"]
+    assert result.sources == ["json:meta.detail_1.qqdocurl"]
+    assert result.has_share_card
+    assert result.card_errors == []
+
+
+def test_share_xml_and_malformed_json_fallback_are_extracted():
+    from nonebot.adapters.onebot.v11 import Message, MessageSegment
+
+    from pallas_plugin_media_link_parser.links import extract_message_links_detailed
+
+    xml = '<msg url="https://v.douyin.com/i12345/">分享</msg>'
+    result = extract_message_links_detailed(
+        Message([MessageSegment("xml", {"data": xml})]),
+        plaintext="",
+    )
+    assert result.links == ["https://v.douyin.com/i12345/"]
+    assert result.sources == ["xml"]
+
+    malformed = Message([MessageSegment("json", {"data": "broken https://b23.tv/abc"})])
+    fallback = extract_message_links_detailed(malformed, plaintext="")
+    assert fallback.links == ["https://b23.tv/abc"]
+    assert "json_decode" in fallback.card_errors
+
+
+def test_bare_bilibili_domains_and_av_ids_are_normalized():
+    from pallas_plugin_media_link_parser.links import extract_links, normalize_url
+
+    assert extract_links("看看 b23.tv/S9DodEM，复制打开") == ["https://b23.tv/S9DodEM"]
+    assert extract_links("www.bilibili.com/video/BV1xx411c7mD") == [
+        "https://www.bilibili.com/video/BV1xx411c7mD"
+    ]
+    assert extract_links("AV123456") == ["https://www.bilibili.com/video/av123456"]
+    assert normalize_url("https%3A%2F%2Fb23.tv%2Fabc") == "https://b23.tv/abc"
+    assert normalize_url("https://example.com/a") == ""
